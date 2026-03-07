@@ -1,26 +1,32 @@
-# Estágio de Build
+# 1. Estágio de Build
 FROM golang:1.21-alpine AS builder
 
-# ESSENCIAL: Instala o compilador C para o SQLite
+# Instala ferramentas de compilação C para o SQLite (GORM)
 RUN apk add --no-cache git gcc musl-dev
 
 WORKDIR /app
 
-# Copia tudo (incluindo a pasta vendor que você subiu)
+# Copia tudo (incluindo go.mod, go.sum e a pasta vendor)
 COPY . .
 
-# CGO_ENABLED=1 é OBRIGATÓRIO para SQLite
-# -mod=vendor usa os pacotes que você já enviou
-RUN CGO_ENABLED=1 go build -mod=vendor -o main .
+# Build ÚNICO e CORRETO:
+# CGO_ENABLED=1: Necessário para o driver de SQLite
+# -mod=vendor: Usa as dependências que você já subiu, evitando erros de rede
+RUN CGO_ENABLED=1 GOOS=linux go build -mod=vendor -a -installsuffix cgo -o main .
 
-# Estágio Final
+# 2. Estágio Final (Imagem Leve e Segura)
 FROM alpine:latest
-# Adiciona bibliotecas de execução necessárias
-RUN apk add --no-cache ca-certificates libc6-compat
+RUN apk --no-cache add ca-certificates libc6-compat
+
 WORKDIR /root/
+
+# Copia apenas o binário final
 COPY --from=builder /app/main .
 
-# Porta padrão (ajuste se seu código usar outra)
+# Opcional: Se você usa variáveis de ambiente no .envrc para o banco
+# Mas o Render prefere que você use as "Environment Variables" no Dashboard deles.
+COPY --from=builder /app/.envrc . 
+
 EXPOSE 8080
 
 CMD ["./main"]
