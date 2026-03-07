@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"os" // 1. ADICIONADO: Necessário para ler variáveis de ambiente
 
 	"github.com/avanti-dvp/ms-saudacoes-aleatorias/database"
 	"github.com/avanti-dvp/ms-saudacoes-aleatorias/handlers"
@@ -11,39 +12,34 @@ import (
 )
 
 func main() {
-	// Inicializa a conexão com o banco de dados
 	database.ConnectDatabase()
 
-	// Cria um router Gin com as configurações padrão
 	router := gin.Default()
 
-	// A configuração abaixo permite todas as origens (AllowAllOrigins).
-	// É uma configuração liberal, ideal para APIs públicas.
 	router.Use(cors.New(cors.Config{
-		AllowOrigins:     []string{"*"}, // Permite todas as origens
+		AllowOrigins:     []string{"*"},
 		AllowMethods:     []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 		AllowHeaders:     []string{"Origin", "Content-Type", "Authorization"},
 		ExposeHeaders:    []string{"Content-Length"},
 		AllowCredentials: true,
 	}))
-	// Uma forma ainda mais simples para permitir TODAS as origens é:
-	// router.Use(cors.Default()) // <- Alternativa simples que já permite '*'
 
-	// Define as rotas da API
 	api := router.Group("/api")
 	{
-		// Rota para cadastrar um novo cumprimento
-		// Ex: POST /api/saudacoes
 		api.POST("/saudacoes", handlers.CreateGreeting)
-
-		// Rota para obter um cumprimento aleatório
-		// Ex: GET /api/saudacoes/aleatorio
 		api.GET("/saudacoes/aleatorio", handlers.GetRandomGreeting)
 	}
 
-	// Inicia o servidor na porta 8080
-	// Você pode acessar em http://localhost:8080
-	if err := router.Run(":8080"); err != nil {
+	// 2. DINAMISMO: O Render injeta a porta na variável PORT
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080" // Fallback para rodar na sua máquina
+	}
+
+	log.Printf("Servidor subindo na porta %s...", port)
+
+	// 3. CORREÇÃO: Usando a variável port em vez de fixar 8080
+	if err := router.Run(":" + port); err != nil {
 		log.Fatalf("failed to run server: %v", err)
 	}
 }
