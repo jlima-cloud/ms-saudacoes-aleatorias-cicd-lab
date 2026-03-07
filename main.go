@@ -2,7 +2,7 @@ package main
 
 import (
 	"log"
-	"os" // 1. ADICIONADO: Necessário para ler variáveis de ambiente
+	"os" // Se este import estiver aqui, a variável port TEM que usar o pacote os
 
 	"github.com/avanti-dvp/ms-saudacoes-aleatorias/database"
 	"github.com/avanti-dvp/ms-saudacoes-aleatorias/handlers"
@@ -30,16 +30,15 @@ func main() {
 		api.GET("/saudacoes/aleatorio", handlers.GetRandomGreeting)
 	}
 
-	// 2. DINAMISMO: O Render injeta a porta na variável PORT
+	// Lógica para o Lint não reclamar e o Render funcionar:
 	port := os.Getenv("PORT")
 	if port == "" {
-		port = "8080" // Fallback para rodar na sua máquina
+		port = "8080"
 	}
 
-	log.Printf("Servidor subindo na porta %s...", port)
+	log.Printf("Servidor rodando na porta %s", port)
 
-	// 3. CORREÇÃO: Usando a variável port em vez de fixar 8080
 	if err := router.Run(":" + port); err != nil {
-		log.Fatalf("failed to run server: %v", err)
+		log.Fatalf("Erro ao iniciar o servidor: %v", err)
 	}
 }
